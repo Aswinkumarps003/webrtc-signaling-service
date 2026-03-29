@@ -1,4 +1,5 @@
 // WebRTC Signaling Server
+import 'dotenv/config';
 import express from 'express';
 import http from 'http';
 import { Server } from 'socket.io';
@@ -6,26 +7,25 @@ import cors from 'cors';
 
 const app = express();
 const server = http.createServer(app);
+
+const allowedOrigins = [
+  'http://localhost:3000',
+  'http://localhost:5173',
+  'https://moodbites-frontend.vercel.app',
+  'https://moodbites-frontend-eyjvu60bc-aswin-kumar-p-ss-projects.vercel.app',
+  process.env.CORS_ORIGIN
+].filter(Boolean);
+
 const io = new Server(server, {
   cors: {
-    origin: [
-      'http://localhost:3000',
-      'http://localhost:5173',
-      'https://moodbites-frontend.vercel.app',
-      'https://moodbites-frontend-eyjvu60bc-aswin-kumar-p-ss-projects.vercel.app'
-    ],
+    origin: allowedOrigins,
     methods: ["GET", "POST"],
     credentials: true
   }
 });
 
 app.use(cors({
-  origin: [
-    'http://localhost:3000',
-    'http://localhost:5173',
-    'https://moodbites-frontend.vercel.app',
-    'https://moodbites-frontend-eyjvu60bc-aswin-kumar-p-ss-projects.vercel.app'
-  ],
+  origin: allowedOrigins,
   credentials: true
 }));
 app.use(express.json());
@@ -206,6 +206,20 @@ io.on('connection', (socket) => {
   // Handle errors
   socket.on('error', (error) => {
     console.error(`❌ Socket error for ${socket.userName}:`, error);
+  });
+});
+
+// Root route
+app.get('/', (req, res) => {
+  res.json({
+    service: 'MoodBites WebRTC Signaling Server',
+    status: 'running',
+    activeConnections: activeConnections.size,
+    endpoints: {
+      health: '/health',
+      onlineUsers: '/api/online-users'
+    },
+    timestamp: new Date().toISOString()
   });
 });
 
